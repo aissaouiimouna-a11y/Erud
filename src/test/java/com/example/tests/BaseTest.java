@@ -259,6 +259,29 @@ abstract class BaseTest {
     }
 
     /**
+     * MUI Autocomplete : saisit l'email dans le champ situé sous le label donné, puis sélectionne
+     * l'option correspondant à cet email (et non la première de la liste).
+     */
+    protected static void selectAutocompleteByEmail(String label, String email) {
+        By input = By.xpath("//label[contains(normalize-space(), '" + label + "')]"
+                + "/following::input[@role='combobox'][1]");
+        WebElement champ = wait.until(ExpectedConditions.elementToBeClickable(input));
+        safeClick(champ);
+        champ.sendKeys(email);
+
+        By option = By.xpath("//ul[@role='listbox']//li[@role='option'][contains(translate(normalize-space(.),"
+                + "'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'" + email.toLowerCase() + "')]");
+        try {
+            WebElement o = wait.until(ExpectedConditions.elementToBeClickable(option));
+            safeClick(o);
+            System.out.println(label + " : option sélectionnée -> " + email);
+        } catch (TimeoutException e) {
+            Assertions.fail("L'email '" + email + "' est introuvable dans la liste \"" + label
+                    + "\". Vérifiez qu'il existe dans cette liste.");
+        }
+    }
+
+    /**
      * Choisit dans la liste ouverte l'option qui contient le texte donné (insensible à la casse).
      * Si elle n'existe pas, choisit la première option et l'indique dans la Console.
      */

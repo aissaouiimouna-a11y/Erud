@@ -139,6 +139,29 @@ class LoginTest {
         throw new NoSuchElementException("Aucune option visible dans la liste déroulante");
     }
 
+    /**
+     * MUI Autocomplete : saisit l'email dans le champ situé sous le label donné, puis sélectionne
+     * l'option correspondant à cet email (et non la première de la liste).
+     */
+    private void selectAutocompleteByEmail(String label, String email) {
+        By input = By.xpath("//label[contains(normalize-space(), '" + label + "')]"
+                + "/following::input[@role='combobox'][1]");
+        WebElement champ = wait.until(ExpectedConditions.elementToBeClickable(input));
+        safeClick(champ);
+        champ.sendKeys(email);
+
+        By option = By.xpath("//ul[@role='listbox']//li[@role='option'][contains(translate(normalize-space(.),"
+                + "'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'" + email.toLowerCase() + "')]");
+        try {
+            WebElement o = wait.until(ExpectedConditions.elementToBeClickable(option));
+            safeClick(o);
+            System.out.println(label + " : option sélectionnée -> " + email);
+        } catch (TimeoutException e) {
+            Assertions.fail("L'email '" + email + "' est introuvable dans la liste \"" + label
+                    + "\". Vérifiez qu'il existe dans cette liste.");
+        }
+    }
+
     // --------------------------------------------------------------------- test
 
     @Test
@@ -199,13 +222,9 @@ class LoginTest {
         titreInput.clear();
         titreInput.sendKeys(titre);
 
-        // Collaborateurs : clic sur la flèche puis choix d'une option
-        openAutocompleteUnderLabel("Collaborateurs");
-        pickFirstOption();
-
-        // Chef de projet : liste déroulante
-        openAutocompleteUnderLabel("Chef de Projet");
-        pickFirstOption();
+        // Collaborateurs et Chef de projet : on recherche l'email de l'utilisateur et on le sélectionne
+        selectAutocompleteByEmail("Collaborateurs", cfg("user.email"));
+        selectAutocompleteByEmail("Chef de Projet", cfg("user.email"));
 
         // Description
         WebElement description = wait.until(ExpectedConditions.elementToBeClickable(
@@ -271,5 +290,3 @@ class LoginTest {
         }
     }
 }
-
-

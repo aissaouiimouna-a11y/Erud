@@ -33,11 +33,9 @@ class ProjetCrudTest extends BaseTest {
         WebElement titreInput = dialogTitleInput();
         replaceText(titreInput, nouveau);
 
-        openAutocompleteUnderLabel("Collaborateurs");
-        pickFirstOption();
-        openAutocompleteUnderLabel("Chef de Projet");
-        // Chef de projet = l'utilisateur connecté (sinon les icônes modifier/supprimer peuvent être grisées)
-        pickOptionContaining(cfg("user.email"));
+        // Collaborateurs et Chef de projet : on recherche l'email de l'utilisateur et on le sélectionne
+        selectAutocompleteByEmail("Collaborateurs", cfg("user.email"));
+        selectAutocompleteByEmail("Chef de Projet", cfg("user.email"));
 
         replaceText(dialogDescription(), "Description du projet créé automatiquement avec Selenium.");
         Assertions.assertEquals(nouveau, titreInput.getAttribute("value"));
