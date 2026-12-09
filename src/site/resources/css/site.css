@@ -1,0 +1,172 @@
+:root {
+  --primary: #6366f1;
+  --primary-dark: #4f46e5;
+  --success: #10b981;
+  --success-bg: #ecfdf5;
+  --danger: #ef4444;
+  --danger-bg: #fef2f2;
+  --warning: #f59e0b;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --surface: #ffffff;
+  --background: #f1f5f9;
+}
+
+* { box-sizing: border-box; }
+
+body.composite {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+#banner, #breadcrumbs, #footer {
+  background: var(--surface);
+  border: 0;
+}
+
+#banner { height: 76px; border-bottom: 1px solid var(--border); }
+
+#banner::before {
+  content: "Selenium Test Report";
+  display: block;
+  position: absolute;
+  left: 32px;
+  top: 22px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--primary-dark);
+}
+
+#breadcrumbs {
+  max-width: 1180px;
+  margin: 18px auto 0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  padding: 10px 16px;
+  color: var(--muted);
+}
+
+#leftColumn { display: none; }
+
+#bodyColumn {
+  float: none;
+  width: auto;
+  max-width: 1180px;
+  margin: 18px auto 40px;
+  padding: 0;
+  margin-left: auto;
+}
+
+#bodyColumn #contentBox {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  padding: 28px;
+}
+
+h2, h3 {
+  color: var(--text);
+  border: 0;
+  letter-spacing: -0.3px;
+}
+
+h2 {
+  font-size: 24px;
+  margin: 28px 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+h2:first-of-type {
+  margin-top: 0;
+  color: var(--primary-dark);
+}
+
+h3 {
+  font-size: 18px;
+  margin-top: 24px;
+}
+
+p { color: var(--muted); }
+
+p a, td a { color: var(--primary); text-decoration: none; font-weight: 600; }
+p a:hover, td a:hover { color: var(--primary-dark); text-decoration: underline; }
+
+table.bodyTable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 16px 0 24px;
+  background: var(--surface);
+}
+
+table.bodyTable th {
+  background: #f8fafc;
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 12px 14px;
+  text-align: left;
+}
+
+table.bodyTable td {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 12px 14px;
+  background: var(--surface);
+}
+
+table.bodyTable tr:last-child td { border-bottom: 0; }
+table.bodyTable tr.a td, table.bodyTable tr.b td { background: var(--surface); }
+table.bodyTable tr:hover td { background: #f8fafc; }
+
+section[id="Summary"] table.bodyTable td:nth-child(1),
+section[id="Summary"] table.bodyTable td:nth-child(2),
+section[id="Summary"] table.bodyTable td:nth-child(3),
+section[id="Summary"] table.bodyTable td:nth-child(4),
+section[id="Summary"] table.bodyTable td:nth-child(5),
+section[id="Summary"] table.bodyTable td:nth-child(6) {
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+}
+
+section[id="Summary"] table.bodyTable td:nth-child(5) {
+  color: var(--success);
+}
+
+section[id="Summary"] table.bodyTable td:nth-child(2),
+section[id="Summary"] table.bodyTable td:nth-child(3) {
+  color: var(--text);
+}
+
+#footer {
+  max-width: 1180px;
+  margin: 0 auto 30px;
+  border: 0;
+  color: var(--muted);
+}
+
+.clear hr { display: none; }
+
+@media (max-width: 760px) {
+  #banner::before { left: 16px; }
+  #breadcrumbs { margin: 12px 12px 0; }
+  #bodyColumn { margin: 12px; }
+  #bodyColumn #contentBox { padding: 18px; border-radius: 12px; }
+  table.bodyTable { display: block; overflow-x: auto; }
+}
