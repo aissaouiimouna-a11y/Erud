@@ -398,11 +398,41 @@ abstract class BaseTest {
         safeClick(cible);
     }
 
-    /** Champ "titre" de la fenêtre modale ouverte. */
+    /** Champ "titre" de la fenêtre modale ouverte (placeholder "titre", ou label "Titre", ou premier champ texte). */
     protected static WebElement dialogTitleInput() {
         wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath(DIALOG)));
-        return wait.until(ExpectedConditions.elementToBeClickable(By.xpath(DIALOG
-                + "//input[contains(translate(@placeholder,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'titre')]")));
+        By titre = By.xpath(
+                DIALOG + "//input[contains(translate(@placeholder,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'titre')]"
+                + " | " + DIALOG + "//label[contains(translate(normalize-space(.),'TITRE','titre'),'titre')]/following::input[1]"
+                + " | (" + DIALOG + "//input[(@type='text' or not(@type)) and not(@role='combobox')])[1]");
+        try {
+            return wait.until(ExpectedConditions.elementToBeClickable(titre));
+        } catch (TimeoutException e) {
+            dumpDialog();
+            throw e;
+        }
+    }
+
+    /** Affiche dans la Console le contenu de la fenêtre modale ouverte (aide au diagnostic). */
+    protected static void dumpDialog() {
+        try {
+            WebElement dialog = driver.findElement(By.xpath(DIALOG));
+            System.out.println("=== CONTENU DE LA FENÊTRE MODALE ===");
+            System.out.println("Texte : " + dialog.getText().replace("\n", " | "));
+            for (WebElement in : dialog.findElements(By.xpath(".//input | .//textarea | .//button"))) {
+                System.out.println(in.getTagName()
+                        + " type=" + in.getAttribute("type")
+                        + " placeholder=" + in.getAttribute("placeholder")
+                        + " name=" + in.getAttribute("name")
+                        + " id=" + in.getAttribute("id")
+                        + " role=" + in.getAttribute("role")
+                        + " valeur=" + in.getAttribute("value")
+                        + " texte=" + in.getText());
+            }
+            System.out.println("====================================");
+        } catch (WebDriverException e) {
+            System.out.println("Aucune fenêtre modale à afficher : " + e.getMessage());
+        }
     }
 
     /** Champ description de la fenêtre modale ouverte (on ignore le textarea caché de MUI). */
