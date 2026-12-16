@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.openqa.selenium.*;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -27,7 +28,7 @@ abstract class BaseTest {
     protected static WebDriverWait wait;
 
     /** Fenêtre modale ouverte (dernier dialog du DOM). */
-    protected static final String DIALOG = "(//*[@role='dialog'])[last()]";
+    protected static final String DIALOG = "(//*[@role='dialog'][.//input or .//textarea])[last()]";
 
     // ------------------------------------------------------------ cycle de vie
 
@@ -74,6 +75,7 @@ abstract class BaseTest {
             case "dashboard.path": return "/dashboards/default";
             case "login.path": return "";
             case "headless": return "false";
+            case "salaires.employe": return "zied salhi";
             default: return null;
         }
     }
@@ -216,6 +218,16 @@ abstract class BaseTest {
         }
     }
 
+    /** Attend (jusqu'à N secondes) que l'élément disparaisse. Vrai s'il est absent ou invisible. */
+    protected static boolean isAbsent(By locator, int secondes) {
+        try {
+            return new WebDriverWait(driver, Duration.ofSeconds(secondes))
+                    .until(ExpectedConditions.invisibilityOfElementLocated(locator));
+        } catch (TimeoutException e) {
+            return false;
+        }
+    }
+
     protected static boolean isVisible(By locator, int secondes) {
         try {
             new WebDriverWait(driver, Duration.ofSeconds(secondes))
@@ -232,6 +244,12 @@ abstract class BaseTest {
         for (int i = 0; i < maxPopups; i++) {
             if (!isVisible(ok, i == 0 ? 10 : 4)) {
                 return;
+            }
+            // On affiche le message de la popup (succès ou erreur) pour faciliter le diagnostic
+            for (WebElement popup : driver.findElements(By.cssSelector(".swal2-popup"))) {
+                if (popup.isDisplayed()) {
+                    System.out.println("POPUP : " + popup.getText().replace("\n", " | "));
+                }
             }
             safeClick(driver.findElement(ok));
             pause(800);
@@ -297,6 +315,155 @@ abstract class BaseTest {
         }
         System.out.println("ATTENTION : option '" + texte + "' introuvable, la première option est choisie.");
         pickFirstOption();
+    }
+
+    // ------------------------------------------------------ diagnostic / exploration
+
+    /** Enregistre une capture d'écran dans target/screenshots/<nom>.png. */
+    protected static void screenshot(String nom) {
+        try {
+            java.nio.file.Path dir = java.nio.file.Paths.get("target", "screenshots");
+            java.nio.file.Files.createDirectories(dir);
+            byte[] png = ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES);
+            java.nio.file.Path f = dir.resolve(nom + ".png");
+            java.nio.file.Files.write(f, png);
+            System.out.println("Capture enregistrée : " + f.toAbsolutePath());
+        } catch (Exception e) {
+            System.out.println("Capture impossible : " + e.getMessage());
+        }
+    }
+
+    /** Affiche le menu latéral (texte de tous les éléments visibles). */
+    protected static void dumpSidebar() {
+        try {
+            WebElement menu = driver.findElement(By.cssSelector(".MuiDrawer-root, nav, aside"));
+            System.out.println("=== MENU LATÉRAL ===");
+            System.out.println(menu.getText().replace("\n", " | "));
+            System.out.println("====================");
+        } catch (WebDriverException e) {
+            System.out.println("Menu latéral introuvable : " + e.getMessage());
+        }
+    }
+
+    /** Affiche la structure de la page courante : titres, boutons, en-têtes de tableau, champs. */
+    protected static void dumpPage(String etape) {
+        System.out.println("=== PAGE : " + etape + " ===");
+        System.out.println("URL : " + driver.getCurrentUrl());
+        dumpTexts("Titres", "h1,h2,h3,h4,h5,h6");
+        dumpTexts("Onglets", "[role='tab']");
+        dumpTexts("Boutons", "button");
+        dumpTexts("En-têtes de tableau", "th");
+        for (WebElement in : driver.findElements(By.cssSelector("input, textarea, select"))) {
+            if (in.isDisplayed()) {
+                System.out.println("Champ : " + in.getTagName() + " type=" + in.getAttribute("type")
+                        + " placeholder=" + in.getAttribute("placeholder")
+                        + " name=" + in.getAttribute("name") + " id=" + in.getAttribute("id"));
+            }
+        }
+        System.out.println("=======================");
+    }
+
+    private static void dumpTexts(String libelle, String css) {
+        StringBuilder sb = new StringBuilder();
+        for (WebElement e : driver.findElements(By.cssSelector(css))) {
+            try {
+                String t = e.isDisplayed() ? e.getText().trim() : "";
+                if (t.isEmpty()) {
+                    t = String.valueOf(e.getAttribute("aria-label")).replace("null", "");
+                }
+                if (!t.isEmpty() && e.isDisplayed()) {
+                    sb.append("[").append(t.replace("\n", " ")).append("] ");
+                }
+            } catch (WebDriverException ignored) {
+                // élément disparu pendant la lecture
+            }
+        }
+        System.out.println(libelle + " : " + sb);
+    }
+
+    // --------------------------------------------------- pages "liste" génériques
+
+    /** Localisateur d'un texte, insensible à la casse. */
+    protected static By textLocatorIgnoreCase(String texte) {
+        return By.xpath("//*[text()[contains(translate(.,'ABCDEFGHIJKLMNOPQRSTUVWXYZÉÈÀ',"
+                + "'abcdefghijklmnopqrstuvwxyzéèà'),'" + texte.toLowerCase() + "')]]");
+    }
+
+    /** Littéral XPath sûr (gère les apostrophes, ex. "Types d'article"). */
+    protected static String xpathLiteral(String s) {
+        if (!s.contains("'")) {
+            return "'" + s + "'";
+        }
+        if (!s.contains("\"")) {
+            return "\"" + s + "\"";
+        }
+        return "concat('" + s.replace("'", "', \"'\", '") + "')";
+    }
+
+    /** Renseigne un champ <input type="date"> (format ISO "aaaa-mm-jj") de façon fiable pour React. */
+    protected static void setDateInput(WebElement champ, String iso) {
+        ((JavascriptExecutor) driver).executeScript(
+                "var el = arguments[0];"
+                + "var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;"
+                + "setter.call(el, arguments[1]);"
+                + "el.dispatchEvent(new Event('input', {bubbles: true}));"
+                + "el.dispatchEvent(new Event('change', {bubbles: true}));", champ, iso);
+    }
+
+    /** Clique sur un élément dont le texte est exactement celui donné (menu latéral, onglet...). */
+    protected static void clickByExactText(String text) {
+        By locator = By.xpath("//*[self::a or self::button or self::span or self::div or self::li or self::p]"
+                + "[normalize-space(text())=" + xpathLiteral(text) + "]");
+        safeClick(wait.until(ExpectedConditions.elementToBeClickable(locator)));
+    }
+
+    /** Ouvre directement une page de l'application (chemin relatif à base.url). */
+    protected static void openPage(String path) {
+        driver.get(url(path));
+        assertNoServerErrorPage("ouverture de " + path);
+    }
+
+    /** Nombre de lignes du tableau affiché. */
+    protected static int rowCount() {
+        return driver.findElements(By.xpath("//table//tbody//tr")).size();
+    }
+
+    /** Tape un texte dans le champ de recherche dont le placeholder contient 'fragment'. */
+    protected static void searchByPlaceholder(String fragment, String texte) {
+        By champ = By.xpath("//input[contains(translate(@placeholder,'ABCDEFGHIJKLMNOPQRSTUVWXYZÉ',"
+                + "'abcdefghijklmnopqrstuvwxyzé'),'" + fragment.toLowerCase() + "')]");
+        WebElement el = wait.until(ExpectedConditions.elementToBeClickable(champ));
+        replaceText(el, texte);
+        el.sendKeys(Keys.ENTER);
+        pause(1500);
+    }
+
+    /** Clique sur un bouton "Ajouter ..." et vérifie qu'une fenêtre s'ouvre. Affiche son contenu dans la Console. */
+    protected static void openAddForm(String texteBouton, String captureNom) {
+        clickByText(texteBouton);
+        try {
+            wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath(DIALOG)));
+        } catch (TimeoutException e) {
+            screenshot(captureNom + "-introuvable");
+            dumpPage("Après clic sur '" + texteBouton + "'");
+            Assertions.fail("Aucune fenêtre modale ne s'ouvre après le clic sur '" + texteBouton
+                    + "'. Le formulaire est peut-être une page : voir la Console et target/screenshots.");
+        }
+        pause(800);
+        screenshot(captureNom);
+        dumpDialog();
+    }
+
+    /** Ferme la fenêtre modale ouverte (bouton "Annuler", sinon touche Échap). */
+    protected static void closeDialog() {
+        List<WebElement> annuler = driver.findElements(By.xpath(DIALOG
+                + "//button[contains(translate(normalize-space(.),'ANULER','anuler'),'annuler')]"));
+        if (!annuler.isEmpty() && annuler.get(0).isDisplayed()) {
+            safeClick(annuler.get(0));
+        } else {
+            new Actions(driver).sendKeys(Keys.ESCAPE).perform();
+        }
+        pause(600);
     }
 
     // ------------------------------------------------- liste des projets (page)
@@ -432,6 +599,47 @@ abstract class BaseTest {
             System.out.println("====================================");
         } catch (WebDriverException e) {
             System.out.println("Aucune fenêtre modale à afficher : " + e.getMessage());
+        }
+    }
+
+    /** Champ (input ou textarea) d'une fenêtre modale, repéré par son attribut name. */
+    protected static WebElement dialogFieldByName(String name) {
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath(DIALOG)));
+        By champ = By.xpath("//*[@role='dialog']//input[@name='" + name + "'] | //*[@role='dialog']//textarea[@name='" + name + "']");
+        try {
+            return wait.until(ExpectedConditions.elementToBeClickable(champ));
+        } catch (TimeoutException e) {
+            screenshot("champ-" + name + "-introuvable");
+            int i = 0;
+            for (WebElement d : driver.findElements(By.xpath("//*[@role='dialog']"))) {
+                i++;
+                System.out.println("FENÊTRE " + i + " (visible=" + d.isDisplayed() + ") : "
+                        + d.getText().replace("\n", " | "));
+            }
+            Assertions.fail("Champ '" + name + "' introuvable dans les fenêtres ouvertes (voir la Console).");
+            return null;
+        }
+    }
+
+    /**
+     * Liste déroulante MUI (combobox) de la fenêtre modale, repérée par son placeholder.
+     * Si 'recherche' est renseigné, on la tape puis on choisit l'option qui la contient ; sinon la première option.
+     */
+    protected static void selectComboboxByPlaceholder(String placeholder, String recherche) {
+        WebElement champ = wait.until(ExpectedConditions.elementToBeClickable(By.xpath(
+                DIALOG + "//input[@placeholder=" + xpathLiteral(placeholder) + "]")));
+        safeClick(champ);
+        if (recherche == null) {
+            pickFirstOption();
+            return;
+        }
+        champ.sendKeys(recherche);
+        By option = By.xpath("//ul[@role='listbox']//li[@role='option'][contains(translate(normalize-space(.),"
+                + "'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'" + recherche.toLowerCase() + "')]");
+        try {
+            safeClick(wait.until(ExpectedConditions.elementToBeClickable(option)));
+        } catch (TimeoutException e) {
+            Assertions.fail("L'option '" + recherche + "' est introuvable dans la liste \"" + placeholder + "\".");
         }
     }
 

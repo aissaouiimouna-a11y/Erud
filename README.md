@@ -5,6 +5,10 @@
 
 ## Configuration
 Modifier `src/test/resources/config.properties` (surtout `base.url` et `login.path`).
+Pour choisir un moyen de paiement différent du défaut (`Espèce`) lors de la création d'un document,
+définir `facturation.typePaiement` avec le libellé affiché dans le formulaire, ou le passer à Maven :
+
+    mvn test -Dfacturation.typePaiement=Virement
 
 ## Lancer
     mvn test
