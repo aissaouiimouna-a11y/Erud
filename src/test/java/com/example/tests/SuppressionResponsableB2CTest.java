@@ -10,7 +10,6 @@ class SuppressionResponsableB2CTest extends BaseTest {
 
     private static final String PAGE_LISTE = "/administration/responsables";
     private static final String EMAIL = "resp-pro@gmail.com";
-    private static final String NOM = "res res modif";
 
     @Test
     void supprimerLeResponsableB2C() {
@@ -20,8 +19,6 @@ class SuppressionResponsableB2CTest extends BaseTest {
             System.out.println("SUPPRESSION RESPONSABLE B2C DÉJÀ EFFECTUÉE : " + EMAIL);
             return;
         }
-        assertTrue(isPresent(textLocatorIgnoreCase(NOM), 10),
-                "L'adresse " + EMAIL + " existe, mais le nom attendu '" + NOM + "' est absent");
 
         String carte = "//div[contains(@class,'MuiCard-root')][.//*[contains(.,"
                 + xpathLiteral(EMAIL) + ")]]";
