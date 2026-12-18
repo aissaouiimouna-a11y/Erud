@@ -2,11 +2,12 @@ package com.example.tests;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.Assumptions;
+
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
-import org.junit.jupiter.api.Assumptions;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
@@ -16,11 +17,13 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class CreationCollaborateurTest extends BaseTest {
 
+    private static final String PAGE_LISTE = "/administration/collaborator";
     private static final String PAGE_AJOUT = "/administration/collaborator/ajouter-utilisateur";
-    private static final String PAGE_COLLABORATEURS = "/administration/collaborator";
     private static final String NOM_TEST = "TestAuto";
     private static final String PRENOM_TEST = "Collaborateur";
     private static final String NOM_MODIFIE = "TestAutoModifie";
+
+    // Email du collaborateur créé au test 2, réutilisé par les tests suivants.
     private static String emailCree;
 
     private final By nom = By.xpath("//input[@placeholder='Nom']");
@@ -55,13 +58,14 @@ class CreationCollaborateurTest extends BaseTest {
     @Order(2)
     void creerUnCollaborateur() {
         String suffixe = String.valueOf(System.currentTimeMillis()).substring(6); // 7 chiffres
-        emailCree = "collab." + suffixe + "@example.com";
+
+        String emailUnique = "collab." + suffixe + "@example.com";
 
         openPage(PAGE_AJOUT);
         saisir(nom, NOM_TEST);
         saisir(prenom, PRENOM_TEST);
         cliquer(genreFemme);
-        saisir(email, emailCree);
+        saisir(email, emailUnique);
         saisir(cin, "1" + suffixe);
         // Sans clear() : on conserve l'indicatif +216
         wait.until(ExpectedConditions.visibilityOfElementLocated(telephone))
@@ -79,23 +83,36 @@ class CreationCollaborateurTest extends BaseTest {
         assertTrue(wait.until(ExpectedConditions.visibilityOfElementLocated(messageSucces))
                 .isDisplayed(), "Message de succès absent");
         wait.until(ExpectedConditions.elementToBeClickable(boutonOk)).click();
+        emailCree = emailUnique;
         System.out.println("CREATION COLLABORATEUR OK : " + emailCree);
     }
 
     @Test
     @Order(3)
+    void collaborateurPresentDansLaListe() {
+        Assumptions.assumeTrue(emailCree != null,
+                "Aucun collaborateur créé : vérification ignorée");
+
+        ouvrirFicheCollaborateur();
+        assertTrue(wait.until(ExpectedConditions.visibilityOfElementLocated(carte(emailCree)))
+                .isDisplayed(), "Collaborateur absent de la liste : " + emailCree);
+    }
+
+    @Test
+    @Order(4)
     void modifierLeNomDuCollaborateurCree() {
-        Assumptions.assumeTrue(emailCree != null, "Aucun collaborateur créé : modification ignorée");
+        Assumptions.assumeTrue(emailCree != null,
+                "Aucun collaborateur créé : modification ignorée");
+
         ouvrirFicheCollaborateur();
         ouvrirMenuCollaborateur();
-        safeClick(wait.until(ExpectedConditions.elementToBeClickable(
-                By.xpath("//*[@role='menuitem'][contains(.,'Modifier')]"))));
+        cliquer(By.xpath("//*[@role='menuitem'][contains(normalize-space(.),'Modifier')]"));
 
         WebElement champNom = wait.until(ExpectedConditions.elementToBeClickable(nom));
         replaceText(champNom, NOM_MODIFIE);
         By enregistrer = By.xpath("//button[contains(translate(normalize-space(.),"
                 + "'MODIFIER','modifier'),'modifier')]");
-        safeClick(wait.until(ExpectedConditions.elementToBeClickable(enregistrer)));
+        cliquer(enregistrer);
         confirmSwal(2);
 
         ouvrirFicheCollaborateur();
@@ -105,33 +122,28 @@ class CreationCollaborateurTest extends BaseTest {
     }
 
     @Test
-    @Order(4)
+    @Order(5)
     void supprimerLeCollaborateurCree() {
-        Assumptions.assumeTrue(emailCree != null, "Aucun collaborateur créé : suppression ignorée");
+        Assumptions.assumeTrue(emailCree != null,
+                "Aucun collaborateur créé : suppression ignorée (par sécurité)");
+
         ouvrirFicheCollaborateur();
         ouvrirMenuCollaborateur();
-        safeClick(wait.until(ExpectedConditions.elementToBeClickable(
-                By.xpath("//*[@role='menuitem'][contains(.,'Supprimer')]"))));
+        cliquer(By.xpath("//*[@role='menuitem'][contains(normalize-space(.),'Supprimer')]"));
         confirmSwal(3);
 
-        ouvrirListeCollaborateurs();
+        openPage(PAGE_LISTE);
         searchByPlaceholder("nom ou email", emailCree);
-        assertTrue(isAbsent(textLocator(emailCree), 10),
-                "Le collaborateur '" + emailCree + "' est toujours présent après suppression");
+        assertTrue(wait.until(ExpectedConditions.invisibilityOfElementLocated(carte(emailCree))),
+                "Le collaborateur est toujours présent : " + emailCree);
         System.out.println("SUPPRESSION COLLABORATEUR OK : " + emailCree);
     }
 
     private void ouvrirFicheCollaborateur() {
-        ouvrirListeCollaborateurs();
+        openPage(PAGE_LISTE);
         searchByPlaceholder("nom ou email", emailCree);
         assertTrue(isPresent(textLocator(emailCree), 10),
                 "Collaborateur introuvable dans la liste : " + emailCree);
-    }
-
-    private void ouvrirListeCollaborateurs() {
-        openPage(PAGE_COLLABORATEURS);
-        wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.xpath("//input[contains(@placeholder,'nom ou email')]")));
     }
 
     private void ouvrirMenuCollaborateur() {
@@ -139,6 +151,10 @@ class CreationCollaborateurTest extends BaseTest {
                 + xpathLiteral(emailCree) + ")]]";
         By menu = By.xpath(carte + "//span[normalize-space(.)='more_vert']");
         safeClick(wait.until(ExpectedConditions.elementToBeClickable(menu)));
+    }
+
+    private By carte(String texte) {
+        return By.xpath("//*[contains(text(),'" + texte + "')]");
     }
 
     private void quitter(By champ) {
