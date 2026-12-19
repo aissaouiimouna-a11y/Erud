@@ -10,7 +10,9 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 
@@ -29,7 +31,8 @@ class MatieresTest extends BaseTest {
             "//button[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZÈÉ',"
                     + "'abcdefghijklmnopqrstuvwxyzèé'),'ajouter mati')]");
     private final By dialog = By.xpath(DIALOG);
-    private final By champNom = By.xpath(DIALOG + "//input[@placeholder='Nom de la matière']");
+    private final By champNom = By.xpath(
+            "//input[@placeholder='Nom de la matière' or @name='name']");
     private final By caseEnseignant = By.xpath(DIALOG + "//input[@type='checkbox']");
     private final By boutonTransfertDroite = By.xpath(DIALOG
             + "//button[.//*[local-name()='svg' and (@data-testid='ArrowForwardIcon'"
@@ -104,12 +107,18 @@ class MatieresTest extends BaseTest {
         assertTrue(chercherMatiere(matiereCreee),
                 "Matière introuvable avant modification : " + matiereCreee);
 
-        clickRowAction(matiereCreee, "EditIcon", 1);
-        wait.until(ExpectedConditions.visibilityOfElementLocated(champNom));
+        cliquerActionMatiere(matiereCreee, "edit-enterprise-page", "EditIcon", 1);
+        try {
+            wait.until(ExpectedConditions.visibilityOfElementLocated(champNom));
+        } catch (TimeoutException e) {
+            screenshot("matieres-formulaire-modification-introuvable");
+            dumpPage("Après clic sur Modifier la matière " + matiereCreee);
+            throw e;
+        }
 
         String nomModifie = matiereCreee + "Modifie";
         replaceText(wait.until(ExpectedConditions.elementToBeClickable(champNom)), nomModifie);
-        submitDialog();
+        soumettreFormulaireMatiere();
         confirmSwal(2);
 
         matiereCreee = nomModifie;
@@ -126,7 +135,7 @@ class MatieresTest extends BaseTest {
         assertTrue(chercherMatiere(matiereCreee),
                 "Matière introuvable avant suppression : " + matiereCreee);
 
-        clickRowAction(matiereCreee, "DeleteIcon", 2);
+        cliquerActionMatiere(matiereCreee, "delete-enterprise", "DeleteIcon", 2);
         confirmSwal(3);
 
         ouvrirListe();
@@ -148,6 +157,51 @@ class MatieresTest extends BaseTest {
         pause(800);
         screenshot("matieres-ajout");
         dumpDialog();
+    }
+
+    private void soumettreFormulaireMatiere() {
+        if (isVisible(dialog, 2)) {
+            submitDialog();
+            return;
+        }
+
+        By boutonValidation = By.xpath("//button[normalize-space(.)='AJOUTER'"
+                + " or normalize-space(.)='MODIFIER'"
+                + " or normalize-space(.)='ENREGISTRER'"
+                + " or normalize-space(.)='METTRE À JOUR']");
+        safeClick(wait.until(ExpectedConditions.elementToBeClickable(boutonValidation)));
+    }
+
+    private void cliquerActionMatiere(String nom, String id, String testId, int index) {
+        String ligne = rowXpath(nom);
+        WebElement row = wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath(ligne)));
+        By actionParId = By.xpath(".//*[@id=" + xpathLiteral(id) + "]");
+        By actionParTestId = By.xpath(".//*[local-name()='svg' and @data-testid="
+                + xpathLiteral(testId) + "]");
+        WebElement cible;
+        if (!row.findElements(actionParId).isEmpty()) {
+            cible = row.findElement(actionParId);
+        } else if (!row.findElements(actionParTestId).isEmpty()) {
+            cible = row.findElement(actionParTestId);
+        } else {
+            List<WebElement> actions = row.findElements(By.xpath(
+                    ".//td[last()]//*[self::button or @role='button' or local-name()='svg']"));
+            if (actions.size() < index) {
+                throw new org.openqa.selenium.NoSuchElementException(
+                        "Action " + id + " introuvable sur la ligne de la matière : " + nom);
+            }
+            cible = actions.get(index - 1);
+        }
+
+        List<WebElement> boutons = cible.findElements(By.xpath(
+                "./ancestor::*[self::button or @role='button' or self::a][1]"));
+        if (!boutons.isEmpty()) {
+            cible = boutons.get(0);
+        }
+        System.out.println("ACTION MATIÈRE " + id + " : " + cible.getAttribute("outerHTML"));
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].scrollIntoView({block:'center'});", cible);
+        safeClick(cible);
     }
 
     private void ajouterPremierEnseignant() {
