@@ -64,6 +64,12 @@ class ChargesTest extends BaseTest {
         openPage(PAGE_CATEGORIES);
         assertTrue(isPresent(textLocator("Liste des catégories de charges"), 15));
         openAddForm("ajouter une catégorie de charge", "charges-ajout-categorie");
+        assertTrue(isPresent(By.xpath(DIALOG + "//input[@name='chargeType' "
+                        + "and @placeholder='Nom de la catégorie']"), 5),
+                "Le formulaire devrait proposer le nom de la catégorie");
+        assertTrue(isPresent(By.xpath(DIALOG + "//button[@type='submit' and "
+                        + "translate(normalize-space(.),'AJOUTER','ajouter')='ajouter']"), 5),
+                "Le bouton d'ajout de catégorie devrait être visible");
         closeDialog();
         System.out.println("FORMULAIRE AJOUT CATÉGORIE OK");
     }
@@ -120,6 +126,20 @@ class ChargesTest extends BaseTest {
         openPage(PAGE_AUTRES);
         assertTrue(isPresent(textLocator("Liste des autres charges"), 15));
         openAddForm("ajouter une autre charge", "charges-ajout-autre-charge");
+        assertTrue(isPresent(By.xpath(DIALOG + "//input[@role='combobox' "
+                        + "and @placeholder='Choisir une catégorie de charge']"), 5),
+                "Le formulaire devrait proposer une catégorie de charge");
+        assertTrue(isPresent(By.xpath(DIALOG + "//input[@role='combobox' "
+                        + "and @placeholder='Choisir un type de charge']"), 5),
+                "Le formulaire devrait proposer un type de charge");
+        assertTrue(isPresent(By.xpath(DIALOG + "//input[@name='titre']"), 5),
+                "Le formulaire devrait proposer un titre");
+        assertTrue(isPresent(By.xpath(DIALOG + "//input[@name='dates']"), 5),
+                "Le formulaire devrait proposer une date");
+        assertTrue(isPresent(By.xpath(DIALOG + "//input[@name='valeur']"), 5),
+                "Le formulaire devrait proposer une valeur en DT");
+        assertTrue(isPresent(By.xpath(DIALOG + "//textarea[@placeholder='Description']"), 5),
+                "Le formulaire devrait proposer une description");
         closeDialog();
         System.out.println("FORMULAIRE AJOUT AUTRE CHARGE OK");
     }
