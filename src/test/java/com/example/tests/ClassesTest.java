@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 
@@ -23,7 +24,8 @@ class ClassesTest extends BaseTest {
 
     private static String classeCreee;
 
-    private final By champNom = By.xpath("//input[@placeholder='Nom de la classe']");
+    private final By champNom = By.xpath(
+            "//input[@placeholder='Nom de la classe' or @name='name' or @name='className']");
     private final By boutonAjouter = By.xpath(
             "//button[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZÉ',"
                     + "'abcdefghijklmnopqrstuvwxyzé'),'ajouter')]");
@@ -95,7 +97,13 @@ class ClassesTest extends BaseTest {
 
         ouvrirMenuActions(classeCreee);
         cliquerMenu("Modifier");
-        wait.until(ExpectedConditions.visibilityOfElementLocated(champNom));
+        try {
+            wait.until(ExpectedConditions.visibilityOfElementLocated(champNom));
+        } catch (TimeoutException e) {
+            screenshot("classes-formulaire-modification-introuvable");
+            dumpPage("Après clic sur Modifier la classe " + classeCreee);
+            throw e;
+        }
 
         String nomModifie = classeCreee + "Modifie";
         replaceText(wait.until(ExpectedConditions.elementToBeClickable(champNom)), nomModifie);
