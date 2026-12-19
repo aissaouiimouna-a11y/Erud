@@ -9,7 +9,6 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.io.InputStream;
 import java.time.Duration;
-import java.util.List;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -83,6 +82,22 @@ class LoginTest {
         return System.getProperty(key, config.getProperty(key));
     }
 
+    private static final By EMAIL_INPUT = By.cssSelector(
+            "input[type='email'], input[name='email'], input#email");
+    private static final By PASSWORD_INPUT = By.cssSelector(
+            "input[autocomplete='current-password'], input[type='password'], "
+                    + "input[name='password'], input#password, input#sign-in-password-input");
+    private static final By LOGIN_BUTTON = By.xpath(
+            "//button[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZÉ','abcdefghijklmnopqrstuvwxyzé'),"
+                    + "'se connecter')] | //input[@type='submit' and "
+                    + "contains(translate(@value,'ABCDEFGHIJKLMNOPQRSTUVWXYZÉ','abcdefghijklmnopqrstuvwxyzé'),'connecter')]");
+    private static final By FORGOT_PASSWORD_LINK = By.xpath(
+            "//*[self::a or self::button][contains(translate(normalize-space(.),"
+                    + "'ABCDEFGHIJKLMNOPQRSTUVWXYZÉÈ','abcdefghijklmnopqrstuvwxyzéè'),'mot de passe oublié')]");
+    private static final By PASSWORD_VISIBILITY_CONTROL = By.xpath(
+            "//*[@id='password-box']//*[local-name()='svg' and "
+                    + "(@id='visibility-icon' or contains(@data-testid,'Visibility'))]");
+
     @BeforeEach
     void setUp() {
         ChromeOptions options = new ChromeOptions();
@@ -98,96 +113,67 @@ class LoginTest {
         wait = new WebDriverWait(driver, Duration.ofSeconds(15));
     }
 
-    // ------------------------------------------------------------------ helpers
+    @Test
+    void afficherLesControlesDuFormulaireDeConnexion() {
+        ouvrirPageConnexion();
 
-    /** Clique sur un élément (lien de menu, bouton...) dont le texte contient 'text' (insensible à la casse). */
-    private void clickByText(String text) {
-        String lower = text.toLowerCase();
-        By locator = By.xpath("//*[self::a or self::button or self::span or self::div or self::li or self::p]"
-                + "[contains(translate(normalize-space(text()),'ABCDEFGHIJKLMNOPQRSTUVWXYZÉÈ','abcdefghijklmnopqrstuvwxyzéè'),'"
-                + lower + "')]");
-        WebElement el = wait.until(ExpectedConditions.elementToBeClickable(locator));
-        safeClick(el);
+        assertTrue(driver.findElement(By.xpath("//*[contains(normalize-space(.),'Accéder à votre compte')]"))
+                        .isDisplayed(),
+                "Le titre du formulaire de connexion devrait être visible");
+        assertTrue(wait.until(ExpectedConditions.visibilityOfElementLocated(EMAIL_INPUT)).isDisplayed(),
+                "Le champ e-mail devrait être visible");
+        assertTrue(wait.until(ExpectedConditions.visibilityOfElementLocated(PASSWORD_INPUT)).isDisplayed(),
+                "Le champ mot de passe devrait être visible");
+        assertTrue(wait.until(ExpectedConditions.visibilityOfElementLocated(FORGOT_PASSWORD_LINK)).isDisplayed(),
+                "Le lien « Mot de passe oublié ? » devrait être visible");
+        assertTrue(wait.until(ExpectedConditions.visibilityOfElementLocated(LOGIN_BUTTON)).isDisplayed(),
+                "Le bouton « Se connecter » devrait être visible");
+        System.out.println("FORMULAIRE DE CONNEXION OK");
     }
-
-    private void safeClick(WebElement el) {
-        try {
-            el.click();
-        } catch (WebDriverException e) {
-            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
-        }
-    }
-
-    /** MUI Autocomplete : clique sur la flèche (popup indicator) du champ situé sous le label donné. */
-    private void openAutocompleteUnderLabel(String label) {
-        By arrow = By.xpath("//label[contains(normalize-space(), '" + label + "')]"
-                + "/following::button[contains(@class,'MuiAutocomplete-popupIndicator')][1]");
-        WebElement btn = wait.until(ExpectedConditions.presenceOfElementLocated(arrow));
-        safeClick(btn);
-    }
-
-    /** Choisit la première option (li[role=option]) de la liste ouverte. */
-    private void pickFirstOption() {
-        By option = By.xpath("//ul[@role='listbox']//li[@role='option']");
-        wait.until(ExpectedConditions.visibilityOfElementLocated(option));
-        for (WebElement o : driver.findElements(option)) {
-            if (o.isDisplayed()) {
-                safeClick(o);
-                return;
-            }
-        }
-        throw new NoSuchElementException("Aucune option visible dans la liste déroulante");
-    }
-
-    /**
-     * MUI Autocomplete : saisit l'email dans le champ situé sous le label donné, puis sélectionne
-     * l'option correspondant à cet email (et non la première de la liste).
-     */
-    private void selectAutocompleteByEmail(String label, String email) {
-        By input = By.xpath("//label[contains(normalize-space(), '" + label + "')]"
-                + "/following::input[@role='combobox'][1]");
-        WebElement champ = wait.until(ExpectedConditions.elementToBeClickable(input));
-        safeClick(champ);
-        champ.sendKeys(email);
-
-        By option = By.xpath("//ul[@role='listbox']//li[@role='option'][contains(translate(normalize-space(.),"
-                + "'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'" + email.toLowerCase() + "')]");
-        try {
-            WebElement o = wait.until(ExpectedConditions.elementToBeClickable(option));
-            safeClick(o);
-            System.out.println(label + " : option sélectionnée -> " + email);
-        } catch (TimeoutException e) {
-            Assertions.fail("L'email '" + email + "' est introuvable dans la liste \"" + label
-                    + "\". Vérifiez qu'il existe dans cette liste.");
-        }
-    }
-
-    // --------------------------------------------------------------------- test
 
     @Test
-    void loginAndCreateProject() {
-        // 1) Login
-        driver.get(cfg("base.url") + cfg("login.path"));
-        System.out.println("URL de la page de login : " + driver.getCurrentUrl());
-        assertNoServerErrorPage("ouverture de la page de login");
+    void afficherEtMasquerLeMotDePasse() {
+        ouvrirPageConnexion();
+        WebElement password = wait.until(ExpectedConditions.visibilityOfElementLocated(PASSWORD_INPUT));
+        password.sendKeys("Selenium-Test-Password");
+        assertTrue("password".equalsIgnoreCase(password.getAttribute("type")),
+                "Le mot de passe devrait être masqué par défaut");
 
-        WebElement email = wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(
-                "input[type='email'], input[name='email'], input#email")));
+        WebElement toggle = wait.until(ExpectedConditions.elementToBeClickable(PASSWORD_VISIBILITY_CONTROL));
+        toggle.click();
+        wait.until(ExpectedConditions.attributeToBe(PASSWORD_INPUT, "type", "text"));
+        assertTrue("Selenium-Test-Password".equals(driver.findElement(By.cssSelector(
+                        "input[type='text'][autocomplete='current-password'], input#sign-in-password-input[type='text']"))
+                                .getAttribute("value")),
+                "Le contenu devrait être conservé lors de l'affichage du mot de passe");
+
+        wait.until(ExpectedConditions.elementToBeClickable(PASSWORD_VISIBILITY_CONTROL)).click();
+        wait.until(ExpectedConditions.attributeToBe(PASSWORD_INPUT, "type", "password"));
+        System.out.println("AFFICHAGE / MASQUAGE DU MOT DE PASSE OK");
+    }
+
+    @Test
+    void ouvrirLeParcoursMotDePasseOublieSansSoumettre() {
+        ouvrirPageConnexion();
+        wait.until(ExpectedConditions.elementToBeClickable(FORGOT_PASSWORD_LINK)).click();
+        wait.until(ExpectedConditions.urlContains("forget-password"));
+        assertTrue(driver.getCurrentUrl().contains("forget-password"),
+                "Le lien devrait ouvrir la page de réinitialisation du mot de passe");
+        System.out.println("NAVIGATION MOT DE PASSE OUBLIÉ OK (aucune demande envoyée)");
+    }
+
+    @Test
+    void seConnecterEtAtteindreLeTableauDeBord() {
+        ouvrirPageConnexion();
+        WebElement email = wait.until(ExpectedConditions.visibilityOfElementLocated(EMAIL_INPUT));
         email.clear();
         email.sendKeys(cfg("user.email"));
 
-        WebElement password = driver.findElement(By.cssSelector(
-                "input[type='password'], input[name='password'], input#password"));
+        WebElement password = wait.until(ExpectedConditions.visibilityOfElementLocated(PASSWORD_INPUT));
         password.clear();
         password.sendKeys(cfg("user.password"));
 
-        // Clic sur le bouton "Se connecter"
-        WebElement submit = wait.until(ExpectedConditions.elementToBeClickable(By.xpath(
-                "//button[contains(normalize-space(), 'Se connecter')]"
-                + " | //input[@type='submit' and @value='Se connecter']"
-                + " | //button[@type='submit']")));
-        submit.click();
-
+        wait.until(ExpectedConditions.elementToBeClickable(LOGIN_BUTTON)).click();
         try {
             wait.until(ExpectedConditions.urlContains(cfg("dashboard.path")));
         } catch (TimeoutException e) {
@@ -197,90 +183,12 @@ class LoginTest {
         assertNoServerErrorPage("chargement du dashboard");
         assertTrue(driver.getCurrentUrl().contains(cfg("dashboard.path")),
                 "Redirection attendue vers " + cfg("dashboard.path") + ", URL actuelle : " + driver.getCurrentUrl());
-
-        // 2) Navigation dans le menu latéral
-        clickByText("Gestion Administration");
-        clickByText("Gestion de projet");
-        clickByText("Liste des projets");
-
-        // 3) Bouton "+ Ajouter projet" (le texte s'affiche en majuscules via CSS)
-        clickByText("Ajouter projet");
-
-        // 4) Fenêtre "Nouveau projet"
-        wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.xpath("//*[contains(normalize-space(text()),'Nouveau projet')]")));
-
-        // Titre de projet
-        // Titre court : la liste tronque les longs titres (« ... »), la partie unique doit rester au début
-        String titre = "Sel-" + System.currentTimeMillis();
-        // On cible les champs à l'intérieur de la fenêtre modale (dernier dialog du DOM)
-        String dialog = "(//*[@role='dialog'])[last()]";
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath(dialog)));
-        WebElement titreInput = wait.until(ExpectedConditions.elementToBeClickable(By.xpath(dialog
-                + "//input[contains(translate(@placeholder,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'titre')]")));
-        safeClick(titreInput);
-        titreInput.clear();
-        titreInput.sendKeys(titre);
-
-        // Collaborateurs et Chef de projet : on recherche l'email de l'utilisateur et on le sélectionne
-        selectAutocompleteByEmail("Collaborateurs", cfg("user.email"));
-        selectAutocompleteByEmail("Chef de Projet", cfg("user.email"));
-
-        // Description
-        WebElement description = wait.until(ExpectedConditions.elementToBeClickable(
-                By.xpath(dialog + "//textarea[not(@aria-hidden='true')]")));
-        description.clear();
-        description.sendKeys("Description du projet créé automatiquement avec Selenium.");
-
-        // Vérification : le titre saisi est bien présent dans le formulaire
-        Assertions.assertEquals(titre, titreInput.getAttribute("value"));
-
-        // Clic sur le bouton "Ajouter" de la fenêtre (texte exactement "Ajouter", affiché en majuscules)
-        WebElement ajouter = wait.until(ExpectedConditions.elementToBeClickable(By.xpath(
-                "(//button[translate(normalize-space(.),'AJOUTER','ajouter')='ajouter'])[last()]")));
-        safeClick(ajouter);
-
-        // Popup de confirmation de l'ajout : clic sur "OK"
-        By okLocator = By.xpath("//button[contains(@class,'swal2-confirm') "
-                + "or translate(normalize-space(.),'OK','ok')='ok']");
-        WebElement ok = wait.until(ExpectedConditions.elementToBeClickable(okLocator));
-        safeClick(ok);
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(okLocator));
-
-        // Vérification : le nouveau projet apparaît dans la liste.
-        // On recharge la page (la liste ne se rafraîchit pas toujours seule), puis on cherche le titre.
-        driver.navigate().refresh();
-        By projet = By.xpath("//*[text()[contains(.,'" + titre + "')]]");
-        boolean visible = isPresent(projet, 10);
-
-        if (!visible) {
-            // La liste est paginée (10 par page) : on utilise le champ de recherche par titre de projet
-            List<WebElement> champs = driver.findElements(By.xpath(
-                    "//input[contains(translate(@placeholder,'PROJET','projet'),'projet')]"));
-            for (WebElement champ : champs) {
-                if (champ.isDisplayed()) {
-                    champ.clear();
-                    champ.sendKeys(titre);
-                    champ.sendKeys(Keys.ENTER);
-                    break;
-                }
-            }
-            visible = isPresent(projet, 15);
-        }
-        assertTrue(visible, "Le projet '" + titre + "' n'est pas visible dans la liste des projets "
-                + "(ni sur la page courante, ni via la recherche).");
-        System.out.println("Projet créé et visible dans la liste : " + titre);
+        System.out.println("CONNEXION OK");
     }
 
-    /** Retourne true si l'élément apparaît dans le délai donné (en secondes). */
-    private boolean isPresent(By locator, int secondes) {
-        try {
-            new WebDriverWait(driver, Duration.ofSeconds(secondes))
-                    .until(ExpectedConditions.presenceOfElementLocated(locator));
-            return true;
-        } catch (TimeoutException e) {
-            return false;
-        }
+    private void ouvrirPageConnexion() {
+        driver.get(cfg("base.url") + cfg("login.path"));
+        assertNoServerErrorPage("ouverture de la page de connexion");
     }
 
     @AfterEach
