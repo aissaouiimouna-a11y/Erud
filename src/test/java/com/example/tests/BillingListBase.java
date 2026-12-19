@@ -137,8 +137,19 @@ abstract class BillingListBase extends BaseTest {
         String reference = m.group();
 
         searchByPlaceholder(champRecherche(), reference);
-        assertTrue(isPresent(textLocator(reference), 10),
-                "Le numéro '" + reference + "' devrait rester affiché après la recherche");
+        if (!isPresent(textLocator(reference), 10)) {
+            screenshot(urlFragment() + "-recherche-reference-echec");
+            dumpPage(menuLabel() + " après recherche " + reference);
+            for (WebElement champ : driver.findElements(By.xpath(
+                    "//input[contains(translate(@placeholder,'ABCDEFGHIJKLMNOPQRSTUVWXYZÉ',"
+                            + "'abcdefghijklmnopqrstuvwxyzé'),'" + champRecherche() + "')]"))) {
+                if (champ.isDisplayed()) {
+                    System.out.println("Recherche saisie : '" + champ.getAttribute("value")
+                            + "' dans " + champ.getAttribute("outerHTML"));
+                }
+            }
+            Assertions.fail("Le numéro '" + reference + "' devrait rester affiché après la recherche");
+        }
 
         searchByPlaceholder(champRecherche(), "zzz_inexistant_zzz");
         assertTrue(isAbsent(textLocator(reference), 10),
