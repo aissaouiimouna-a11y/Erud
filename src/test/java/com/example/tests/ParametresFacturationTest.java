@@ -2,7 +2,6 @@ package com.example.tests;
 
 import org.junit.jupiter.api.*;
 import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import java.util.ArrayList;
@@ -20,13 +19,29 @@ class ParametresFacturationTest extends BaseTest {
 
     private static final String PAGE = "/administration/billing/settings";
 
-    private static final String[] SECTIONS = {
-            "Configuration générale", "TVA", "Droit de timbre", "Retenue à la source",
-            "Conditions de règlement", "Modes de règlement", "Intérêts de retard",
-            "Types de quantité", "Types d'article", "Comptes bancaires",
-            "Numérotation", "Thèmes des documents",
-            "Préférences devis", "Préférences facture", "Préférences inscriptions"
+    private static final String[][] SECTIONS = {
+            {"Configuration générale", "Paramètre général"},
+            {"TVA", "TABLEAU"},
+            {"Droit de timbre", "TABLEAU"},
+            {"Retenue à la source", "TABLEAU"},
+            {"Conditions de règlement", "TABLEAU"},
+            {"Modes de règlement", "TABLEAU"},
+            {"Intérêts de retard", "TABLEAU"},
+            {"Types de quantité", "TABLEAU"},
+            {"Types d'article", "TABLEAU"},
+            {"Comptes bancaires", "TABLEAU"},
+            {"Numérotation", "Compteurs"},
+            {"Thèmes des documents", "Aperçu de la facture"},
+            {"Préférences devis", "Devis en français"},
+            {"Préférences facture", "Factures en français"},
+            {"Préférences inscriptions", "Inscription en français"}
     };
+
+    private static By titreSection(String texte) {
+        return By.xpath("//*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6]"
+                + "[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZÉÈÀ',"
+                + "'abcdefghijklmnopqrstuvwxyzéèà')," + xpathLiteral(texte.toLowerCase()) + ")]");
+    }
 
     @Test
     @Order(1)
@@ -37,7 +52,7 @@ class ParametresFacturationTest extends BaseTest {
         clickByExactText("Paramètres");
 
         wait.until(ExpectedConditions.urlContains("settings"));
-        assertTrue(isPresent(textLocator("Configuration générale"), 15),
+        assertTrue(isVisible(textLocator("Configuration générale"), 15),
                 "La page 'Configuration générale' devrait s'afficher");
         System.out.println("NAVIGATION OK : Facturation > Paramètres");
     }
@@ -46,13 +61,13 @@ class ParametresFacturationTest extends BaseTest {
     @Order(2)
     void afficherConfigurationGenerale() {
         openPage(PAGE);
-        assertTrue(isPresent(textLocator("Configuration générale"), 15));
+        assertTrue(isVisible(textLocator("Configuration générale"), 15));
         String[] attendus = {"Pays", "Devise par défaut", "Modalité de paiement par défaut",
                 "Conditions de règlement par défaut", "Mode de règlement par défaut",
                 "de retard par défaut", "Enregistrer"};
         List<String> manquants = new ArrayList<>();
         for (String texte : attendus) {
-            if (!isPresent(textLocatorIgnoreCase(texte), 3)) {
+            if (!isVisible(textLocatorIgnoreCase(texte), 3)) {
                 manquants.add(texte);
             }
         }
@@ -64,28 +79,20 @@ class ParametresFacturationTest extends BaseTest {
     @Order(3)
     void parcourirLesSections() {
         openPage(PAGE);
-        assertTrue(isPresent(textLocator("Configuration générale"), 15));
+        assertTrue(isVisible(textLocator("Configuration générale"), 15));
 
-        List<String> enEchec = new ArrayList<>();
-        for (String section : SECTIONS) {
-            try {
-                clickByExactText(section);
-                pause(1200);
-                assertNoServerErrorPage("section " + section);
-                screenshot("parametres-" + section.replaceAll("[^A-Za-z0-9]", "_"));
-
-                StringBuilder titres = new StringBuilder();
-                for (WebElement h : driver.findElements(By.cssSelector("h1,h2,h3,h4,h5,h6"))) {
-                    if (h.isDisplayed() && !h.getText().trim().isEmpty()) {
-                        titres.append("[").append(h.getText().trim()).append("] ");
-                    }
-                }
-                System.out.println("SECTION OK : " + section + " -> titres : " + titres);
-            } catch (Throwable e) {
-                enEchec.add(section);
-                System.out.println("SECTION EN ÉCHEC : " + section + " -> " + e.getClass().getSimpleName());
-            }
+        for (String[] section : SECTIONS) {
+            String nom = section[0];
+            String contenuAttendu = section[1];
+            clickByExactText(nom);
+            assertNoServerErrorPage("section " + nom);
+            By contenu = contenuAttendu.equals("TABLEAU")
+                    ? By.xpath("//table//thead//th")
+                    : titreSection(contenuAttendu);
+            assertTrue(isVisible(contenu, 10),
+                    "Le contenu attendu devrait s'afficher dans la section '" + nom + "'");
+            screenshot("parametres-" + nom.replaceAll("[^A-Za-z0-9]", "_"));
+            System.out.println("SECTION OK : " + nom + " -> " + contenuAttendu);
         }
-        assertTrue(enEchec.isEmpty(), "Sections impossibles à ouvrir : " + enEchec);
     }
 }
