@@ -88,6 +88,16 @@ class EvenementsTest extends BaseTest {
         wait.until(ExpectedConditions.visibilityOfElementLocated(titreAjout));
         assertTrue(driver.getCurrentUrl().contains("ajouterEvent"),
                 "Le formulaire d'ajout ne s'est pas ouvert");
+        assertTrue(isPresent(nom, 10), "Le formulaire devrait proposer le nom de l'événement");
+        assertTrue(isPresent(dateDebut, 5), "Le formulaire devrait proposer la date de début");
+        assertTrue(isPresent(heureDebut, 5), "Le formulaire devrait proposer l'heure de début");
+        assertTrue(isPresent(By.xpath(
+                        "//*[contains(normalize-space(.),'Lieu de l')]/following::*[@role='combobox'][1]"), 5),
+                "Le formulaire devrait proposer le lieu de l'événement");
+        assertTrue(isPresent(capacite, 5), "Le formulaire devrait proposer la capacité");
+        assertTrue(isPresent(description, 5), "Le formulaire devrait proposer une description");
+        screenshot("evenements-formulaire-champs");
+        dumpPage("Événements > Nouveau événement");
     }
 
     @Test

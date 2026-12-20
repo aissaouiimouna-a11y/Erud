@@ -19,6 +19,26 @@ class ProjetCrudTest extends BaseTest {
     private static String titre;
 
     @Test
+    void verifierFormulaireProjetSansCreer() {
+        openPage("/suiviTache/ListeProjet");
+        clickByText("Ajouter projet");
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.xpath("//*[contains(normalize-space(text()),'Nouveau projet')]")));
+
+        assertTrue(isPresent(By.xpath(DIALOG
+                        + "//input[contains(translate(@placeholder,'ABCDEFGHIJKLMNOPQRSTUVWXYZÉÈ',"
+                        + "'abcdefghijklmnopqrstuvwxyzéè'),'titre')]"), 5),
+                "Le formulaire devrait proposer le titre du projet");
+        assertTrue(driver.findElements(By.xpath(DIALOG + "//input[@role='combobox']")).size() >= 2,
+                "Le formulaire devrait proposer les collaborateurs et le chef de projet");
+        assertTrue(isPresent(By.xpath(DIALOG + "//textarea"), 5),
+                "Le formulaire devrait proposer une description");
+        screenshot("projets-formulaire-champs");
+        dumpDialog();
+        closeDialog();
+    }
+
+    @Test
     @Order(1)
     void creerProjet() {
         clickByText("Gestion Administration");
