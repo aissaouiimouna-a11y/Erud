@@ -45,6 +45,17 @@ abstract class BillingListBase extends BaseTest {
 
     // ------------------------------------------------------------------ outils
 
+    protected final void ouvrirFormulaireDepuisOngletInitial() {
+        ouvrirLaPage();
+        String statut = onglets()[0];
+        clickByExactText(statut);
+        pause(1000);
+        assertTrue(isPresent(textLocatorIgnoreCase(titreFragment()), 10),
+                "La liste devrait rester visible après sélection du statut '" + statut + "'");
+        safeClick(wait.until(ExpectedConditions.elementToBeClickable(
+                textLocatorIgnoreCase(boutonNouveau()))));
+    }
+
     private void ouvrirLaPage() {
         openPage(pagePath());
         assertTrue(isPresent(textLocatorIgnoreCase(titreFragment()), 15),
@@ -160,9 +171,8 @@ abstract class BillingListBase extends BaseTest {
     @Test
     @Order(5)
     void ouvrirLeFormulaireDeCreation() {
-        ouvrirLaPage();
         String avant = driver.getCurrentUrl();
-        safeClick(wait.until(ExpectedConditions.elementToBeClickable(textLocatorIgnoreCase(boutonNouveau()))));
+        ouvrirFormulaireDepuisOngletInitial();
         pause(2500);
 
         boolean fenetre = isVisible(By.xpath(DIALOG), 3);

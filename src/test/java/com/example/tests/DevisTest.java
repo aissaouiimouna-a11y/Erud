@@ -17,7 +17,8 @@ class DevisTest extends BillingListBase {
 
     @Test
     void verifierLesSectionsDuFormulaireNouveauDevis() {
-        openPage("/administration/billing/new-quotations");
+        ouvrirFormulaireDepuisOngletInitial();
+        wait.until(org.openqa.selenium.support.ui.ExpectedConditions.urlContains("new-quotations"));
 
         assertTrue(isPresent(textLocator("Nouveau devis"), 15),
                 "Le formulaire « Nouveau devis » devrait s'afficher");

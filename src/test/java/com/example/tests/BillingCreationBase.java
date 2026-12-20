@@ -44,6 +44,8 @@ abstract class BillingCreationBase extends BaseTest {
     protected abstract String pageNouveau();      // "/administration/billing/new-quotations"
     protected abstract String titreFragment();    // "devis ("
     protected abstract String[] boutonCreer();    // fragments du texte du bouton, ex. {"créer", "devis"}
+    protected abstract String statutInitial();    // statut sélectionné avant d'ouvrir le formulaire
+    protected abstract String boutonNouveau();    // libellé de la tuile de création dans la liste
 
     // ------------------------------------------------------------------ outils
 
@@ -504,11 +506,18 @@ abstract class BillingCreationBase extends BaseTest {
     @Order(1)
     void creerUnDocument() {
         ouvrirListe();
+        clickByExactText(statutInitial());
+        pause(1500);
+        assertTrue(isPresent(textLocatorIgnoreCase(titreFragment()), 10),
+                "La liste devrait rester visible après sélection du statut '" + statutInitial() + "'");
         int avant = total();
         Set<String> refsAvant = references();
         System.out.println("AVANT : " + avant + " " + nomDocument() + "(s) ; références : " + refsAvant);
 
-        openPage(pageNouveau());
+        safeClick(wait.until(ExpectedConditions.elementToBeClickable(
+                textLocatorIgnoreCase(boutonNouveau()))));
+        String fragmentUrl = pageNouveau().substring(pageNouveau().lastIndexOf('/') + 1);
+        wait.until(ExpectedConditions.urlContains(fragmentUrl));
         assertTrue(isPresent(textLocatorIgnoreCase("destinataire"), 15), "Le formulaire devrait s'afficher");
         pause(2000);
         dumpFormulaire();
@@ -530,6 +539,8 @@ abstract class BillingCreationBase extends BaseTest {
         }
 
         ouvrirListe();
+        clickByExactText(statutInitial());
+        pause(1500);
         int apres = total();
         Set<String> nouvelles = new TreeSet<>(references());
         nouvelles.removeAll(refsAvant);

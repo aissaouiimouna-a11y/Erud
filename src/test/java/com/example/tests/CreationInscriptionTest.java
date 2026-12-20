@@ -18,6 +18,8 @@ class CreationInscriptionTest extends BillingCreationBase {
     @Override protected String pageNouveau() { return "/administration/billing/new-insc"; }
     @Override protected String titreFragment() { return "inscription("; }
     @Override protected String[] boutonCreer() { return new String[] {"créer", "inscription"}; }
+    @Override protected String statutInitial() { return "À payer"; }
+    @Override protected String boutonNouveau() { return "Nouvelle inscription"; }
 
     @Test
     @Order(2)

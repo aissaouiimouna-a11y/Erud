@@ -10,5 +10,6 @@ class CreationDevisTest extends BillingCreationBase {
     @Override protected String pageNouveau() { return "/administration/billing/new-quotations"; }
     @Override protected String titreFragment() { return "devis ("; }
     @Override protected String[] boutonCreer() { return new String[] {"créer", "devis"}; }
+    @Override protected String statutInitial() { return "Neutre"; }
+    @Override protected String boutonNouveau() { return "Nouveau devis"; }
 }
-
