@@ -2,8 +2,8 @@ package com.example.tests;
 
 import org.junit.jupiter.api.*;
 import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
 import org.openqa.selenium.Keys;
+import org.openqa.selenium.WebElement;
 
 import java.util.List;
 
@@ -27,12 +27,28 @@ class ChargesCrudTest extends BaseTest {
     private static String categorie;     // nom de la catégorie créée (puis modifiée)
     private static String autreCharge;   // titre de l'autre charge créée
 
+    private static By ligneContenant(String texte) {
+        return By.xpath("//table//tbody//tr[contains(., " + xpathLiteral(texte) + ")]");
+    }
+
+    private static void rechercherDansListe(String texte) {
+        By champRecherche = By.xpath("//input[contains(translate(@placeholder,"
+                + "'ABCDEFGHIJKLMNOPQRSTUVWXYZÉ','abcdefghijklmnopqrstuvwxyzé'),'recherch')"
+                + " and translate(normalize-space(@placeholder),"
+                + "'ABCDEFGHIJKLMNOPQRSTUVWXYZÉ','abcdefghijklmnopqrstuvwxyzé')!='rechercher']");
+        WebElement champ = wait.until(org.openqa.selenium.support.ui.ExpectedConditions
+                .elementToBeClickable(champRecherche));
+        replaceText(champ, texte);
+        champ.sendKeys(Keys.ENTER);
+        pause(1500);
+    }
+
     /** Ouvre une liste, cherche le texte dans le champ de recherche, et dit s'il est affiché. */
     private static boolean afficheDansLaListe(String page, String texte) {
         openPage(page);
-        assertTrue(isPresent(By.xpath("//table//tbody//tr"), 15), "Le tableau devrait s'afficher sur " + page);
-        searchByPlaceholder("recherch", texte);
-        return isPresent(textLocator(texte), 10);
+        assertTrue(isVisible(By.xpath("//table//tbody//tr"), 15), "Le tableau devrait s'afficher sur " + page);
+        rechercherDansListe(texte);
+        return isVisible(ligneContenant(texte), 10);
     }
 
     /**
@@ -178,8 +194,8 @@ class ChargesCrudTest extends BaseTest {
         confirmSwal(3);
 
         openPage(PAGE_AUTRES);
-        searchByPlaceholder("recherch", autreCharge);
-        assertTrue(isAbsent(textLocator(autreCharge), 10), "La charge '" + autreCharge + "' est toujours présente");
+        rechercherDansListe(autreCharge);
+        assertTrue(isAbsent(ligneContenant(autreCharge), 10), "La charge '" + autreCharge + "' est toujours présente");
         System.out.println("SUPPRESSION AUTRE CHARGE OK : " + autreCharge);
     }
 
@@ -195,8 +211,8 @@ class ChargesCrudTest extends BaseTest {
         confirmSwal(3);
 
         openPage(PAGE_CATEGORIES);
-        searchByPlaceholder("recherch", categorie);
-        assertTrue(isAbsent(textLocator(categorie), 10), "La catégorie '" + categorie + "' est toujours présente");
+        rechercherDansListe(categorie);
+        assertTrue(isAbsent(ligneContenant(categorie), 10), "La catégorie '" + categorie + "' est toujours présente");
         System.out.println("SUPPRESSION CATÉGORIE OK : " + categorie);
     }
 }
