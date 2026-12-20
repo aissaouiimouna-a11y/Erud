@@ -17,7 +17,7 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 
 /**
  * Paramètres des salles > Blocs.
- * Le bloc créé par le test est modifié puis supprimé pour ne pas laisser de données de test.
+ * La page ne propose pas de suppression ; le bloc créé reste donc dans la liste.
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class BlocsTest extends BaseTest {
@@ -112,21 +112,6 @@ class BlocsTest extends BaseTest {
         blocCree = nomModifie;
         assertTrue(chercherBloc(blocCree), "Le bloc modifié est absent de la liste : " + blocCree);
         System.out.println("MODIFICATION BLOC OK : " + blocCree);
-    }
-
-    @Test
-    @Order(6)
-    void supprimerLeBlocCree() {
-        Assumptions.assumeTrue(blocCree != null, "Aucun bloc créé : suppression ignorée");
-        assertTrue(chercherBloc(blocCree), "Bloc introuvable avant suppression : " + blocCree);
-
-        cliquerAction(blocCree, "delete-enterprise", "DeleteIcon", "Supprimer", 3);
-        confirmSwal(3);
-
-        ouvrirListe();
-        assertTrue(isAbsent(textLocator(blocCree), 10),
-                "Le bloc est toujours présent après suppression : " + blocCree);
-        System.out.println("SUPPRESSION BLOC OK : " + blocCree);
     }
 
     private void ouvrirListe() {
