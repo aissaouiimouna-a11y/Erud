@@ -175,7 +175,7 @@ class LoginTest {
 
         wait.until(ExpectedConditions.elementToBeClickable(LOGIN_BUTTON)).click();
         try {
-            wait.until(ExpectedConditions.urlContains(cfg("dashboard.path")));
+            BaseTest.selectFormationProfileIfPrompted(driver, wait, cfg("dashboard.path"));
         } catch (TimeoutException e) {
             assertNoServerErrorPage("redirection après connexion");
             throw e;
