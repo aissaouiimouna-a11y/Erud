@@ -33,6 +33,19 @@ class EmploisClassesTest extends BaseTest {
         openPage(PAGE_EMPLOIS_CLASSES);
         wait.until(ExpectedConditions.visibilityOfElementLocated(titreListeClasses));
 
+        assertTrue(isPresent(By.xpath("//input[contains(translate(@placeholder,"
+                + "'ABCDEFGHIJKLMNOPQRSTUVWXYZÉ','abcdefghijklmnopqrstuvwxyzé'),"
+                + "'rechercher une classe')]"), 5),
+                "Champ de recherche des classes absent");
+        assertTrue(isPresent(textLocatorIgnoreCase("Planning"), 5),
+                "Titre « Planning » absent");
+        assertTrue(isPresent(textLocatorIgnoreCase("Télécharger"), 5),
+                "Action « Télécharger » absente");
+        for (String vue : new String[] {"Semaine", "Jour", "Mois"}) {
+            assertTrue(isPresent(textLocatorIgnoreCase(vue), 5),
+                    "Vue « " + vue + " » absente");
+        }
+
         assertTrue(isPresent(boutonAjouterSeance, 5),
                 "Bouton « Ajouter une session » absent");
         WebElement ajouterSeance = wait.until(
