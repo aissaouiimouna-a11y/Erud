@@ -14,6 +14,7 @@ import java.io.InputStream;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 
@@ -138,6 +139,37 @@ abstract class BaseTest {
         }
     }
 
+    protected static void selectFormationProfileIfPrompted(
+            WebDriver browser, WebDriverWait browserWait, String dashboardPath) {
+        String textLower = "ABCDEFGHIJKLMNOPQRSTUVWXYZÉ";
+        String textLowercase = "abcdefghijklmnopqrstuvwxyzé";
+        String profileLabel = "établissement formation";
+        By formationProfile = By.xpath("//*[contains(translate(normalize-space(.),'"
+                + textLower + "','" + textLowercase + "'),'" + profileLabel + "')"
+                + " and not(.//*[contains(translate(normalize-space(.),'"
+                + textLower + "','" + textLowercase + "'),'" + profileLabel + "')])]");
+
+        browserWait.until(currentDriver -> currentDriver.getCurrentUrl().contains(dashboardPath)
+                || profileChooserIsVisible(currentDriver));
+
+        if (browser.getCurrentUrl().contains(dashboardPath)) {
+            return;
+        }
+
+        WebElement formationOption = browserWait.until(currentDriver ->
+                currentDriver.findElements(formationProfile).stream()
+                        .filter(WebElement::isDisplayed)
+                        .findFirst()
+                        .orElse(null));
+        formationOption.click();
+        browserWait.until(ExpectedConditions.urlContains(dashboardPath));
+    }
+
+    private static boolean profileChooserIsVisible(WebDriver browser) {
+        String body = browser.findElement(By.tagName("body")).getText().toLowerCase(Locale.ROOT);
+        return body.contains("formation") && body.contains("facult");
+    }
+
     // ------------------------------------------------------------------ login
 
     protected static void login() {
@@ -161,7 +193,7 @@ abstract class BaseTest {
         submit.click();
 
         try {
-            wait.until(ExpectedConditions.urlContains(cfg("dashboard.path")));
+            selectFormationProfileIfPrompted(driver, wait, cfg("dashboard.path"));
         } catch (TimeoutException e) {
             assertNoServerErrorPage("redirection après connexion");
             throw e;
